@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Havva ❤️</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body {
+      margin:0; height:100%; background:#05050a; overflow:hidden;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+    canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+    .centerText{
+      position:fixed; inset:0;
+      display:flex; align-items:center; justify-content:center;
+      text-align:center; pointer-events:none;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    }
+    .card{
+      max-width: 980px;
+      line-height: 1.25;
+      filter: drop-shadow(0 0 18px rgba(255,60,160,.18));
+      animation: floaty 6s ease-in-out infinite;
+    }
+
+    .headline{
+      font-size: clamp(22px, 3.7vw, 48px);
+      font-weight: 800;
+      color: rgba(255, 235, 245, .98);
+      text-shadow: 0 0 10px rgba(255,60,160,.30), 0 0 26px rgba(255,60,160,.18);
+      animation: neonFlicker 3.8s ease-in-out infinite;
+    }
+    .sub{
+      margin-top: 12px;
+      font-size: clamp(18px, 2.7vw, 34px);
+      font-weight: 650;
+      color: rgba(255, 235, 245, .92);
+      text-shadow: 0 0 10px rgba(255,60,160,.22), 0 0 24px rgba(255,60,160,.12);
+      opacity:.96;
+    }
+
+    .nameWrap{ margin-top: 12px; }
+    .name{
+      display:inline-block;
+      font-size: clamp(22px, 4.2vw, 56px);
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: rgba(255, 235, 245, 1);
+      text-shadow:
+        0 0 10px rgba(255,60,160,.42),
+        0 0 28px rgba(255,60,160,.22),
+        0 0 56px rgba(255,60,160,.12);
+      animation: nameGlow 2.8s ease-in-out infinite;
+    }
+
+    .loveWrap{ margin-top: 14px; }
+    .love{
+      display:inline-block;
+      font-size: clamp(18px, 3.0vw, 40px);
+      font-weight: 850;
+      letter-spacing: 0.3px;
+      color: rgba(255, 235, 245, .98);
+      text-shadow:
+        0 0 10px rgba(255,60,160,.36),
+        0 0 22px rgba(255,60,160,.18);
+      transform: translateY(2px);
+      opacity: .98;
+    }
+
+    .cursor{
+      display:inline-block;
+      width: .6ch;
+      margin-left: 2px;
+      animation: blink 1s steps(1) infinite;
+      opacity: .9;
+    }
+
+    @keyframes floaty{ 0%,100%{ transform: translateY(0px); } 50%{ transform: translateY(-8px); } }
+    @keyframes neonFlicker{
+      0%,100% { filter: brightness(1); }
+      40% { filter: brightness(1.05); }
+      55% { filter: brightness(.99); }
+      70% { filter: brightness(1.06); }
+    }
+    @keyframes nameGlow{
+      0%,100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.02); filter: brightness(1.06); }
+    }
+    @keyframes blink{ 0%,50%{ opacity:1 } 51%,100%{ opacity:0 } }
+
+    .controls{
+      position: fixed;
+      left: 16px; right: 16px; bottom: 14px;
+      display:flex; justify-content:center;
+      pointer-events: none;
+    }
+    .btn{
+      pointer-events: auto;
+      display:inline-flex; align-items:center; gap:10px;
+      padding: 12px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,80,175,.26);
+      background: rgba(10,10,18,.42);
+      backdrop-filter: blur(10px);
+      color: rgba(255,235,245,.95);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      user-select:none;
+      box-shadow:
+        0 0 14px rgba(255,60,160,.10),
+        inset 0 0 16px rgba(255,60,160,.05);
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .btn:active{ transform: scale(.98); filter: brightness(1.06); }
+    .dot{
+      width: 10px; height: 10px; border-radius: 50%;
+      background: rgba(255,60,160,.85);
+      box-shadow: 0 0 12px rgba(255,60,160,.50);
+      opacity: .55;
+    }
+    .hint{
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,80,175,.20);
+      background: rgba(10,10,18,.32);
+      backdrop-filter: blur(10px);
+      color: rgba(255,235,245,.90);
+      font-weight: 700;
+      font-size: 13px;
+      opacity: .95;
+      pointer-events:none;
+      text-shadow: 0 0 14px rgba(255,60,160,.14);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="hint" id="hint">Ekrana dokun → müzik başlasın 🎵</div>
+
+  <div class="centerText">
+    <div class="card">
+      <div class="headline" id="t1"></div>
+      <div class="sub" id="t2"></div>
+
+      <div class="nameWrap">
+        <span class="name"><span id="nameText"></span><span class="cursor" id="cur1">|</span></span>
+      </div>
+
+      <div class="loveWrap">
+        <span class="love"><span id="loveText"></span><span class="cursor" id="cur2" style="display:none;">|</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="musicBtn" type="button" aria-label="Müzik">
+      <span class="dot" id="dot"></span>
+      <span id="musicLabel">Müzik: Kapalı</span>
+    </button>
+  </div>
+
+  <audio id="bgm" preload="auto" loop>
+    <source src="ayyildiz_kolye.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    // ====== Metinler ======
+    const GIRL_NAME = "Lûbbetûlayn 🤍";
+    const LINE1 = "Bir Gün Değil, Her Gün Seviyorum Seni";
+    const LINE2 = "İyi Ki Hayatımdasın";
+    const LOVE_LINE = "Seni Seviyorum Kurban Olduğum Kadın";
+
+    document.getElementById("t1").textContent = LINE1;
+    document.getElementById("t2").textContent = LINE2;
+
+    // ====== Audio ======
+    const bgm = document.getElementById("bgm");
+    const musicBtn = document.getElementById("musicBtn");
+    const musicLabel = document.getElementById("musicLabel");
+    const dot = document.getElementById("dot");
+    const hint = document.getElementById("hint");
+    let musicOn = false;
+
+    async function toggleMusic(forceOn = null){
+      try{
+        const wantOn = forceOn === null ? !musicOn : forceOn;
+        if(wantOn){
+          await bgm.play();
+          musicOn = true;
+          musicLabel.textContent = "Müzik: Açık";
+          dot.style.opacity = "1";
+          hint.style.display = "none";
+        }else{
+          bgm.pause();
+          musicOn = false;
+          musicLabel.textContent = "Müzik: Kapalı";
+          dot.style.opacity = ".55";
+        }
+      }catch(e){
+        hint.textContent = "Müzik için bir kez dokun 🎵";
+        hint.style.display = "block";
+        musicOn = false;
+        musicLabel.textContent = "Müzik: Kapalı";
+        dot.style.opacity = ".55";
+      }
+    }
+    musicBtn.addEventListener("click", () => toggleMusic(null));
+    window.addEventListener("pointerdown", () => { if(!musicOn) toggleMusic(true); }, { passive:true });
+
+    // ====== Canvas ======
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d", { alpha: true });
+
+    // mobil performans için DPR limiti + dinamik kalite
+    let DPR = Math.min(1.6, window.devicePixelRatio || 1);
+    let W=0,H=0;
+    function resize(){
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    window.addEventListener("resize", resize, { passive:true });
+    resize();
+
+    // ====== Helpers ======
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function center(){ return { x: W*0.5, y: H*0.52 }; }
+    function edgeX(){ return (Math.random() < 0.5) ? rand(0, W*0.25) : rand(W*0.75, W); }
+
+    // ====== Heart curve ======
+    function heartPoint(t){
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+      return { x, y };
+    }
+
+    // ====== Flash (PATLAMA YOK) ======
+    let flash = 0;
+    function triggerFlash(strength=1){
+      // sadece yumuşak parlama
+      flash = Math.min(1, flash + 0.55*strength);
+    }
+
+    // ====== Main particles (azaltıldı) ======
+    const particles = [];
+    const MAX = 650;          // düşürüldü
+    const SPAWN_RATE = 8;     // düşürüldü
+
+    function spawn(n, pulse){
+      const c = center();
+      for(let i=0;i<n;i++){
+        const t = Math.random()*Math.PI*2;
+        const p = heartPoint(t);
+
+        const base = Math.min(W, H) * 0.018;
+        const scale = base * pulse;
+
+        const px = c.x + p.x * scale;
+        const py = c.y - p.y * scale;
+
+        const angle = Math.atan2(py - c.y, px - c.x) + rand(-0.22,0.22);
+
+        particles.push({
+          x: px, y: py,
+          vx: Math.cos(angle) * rand(0.15, 0.7),
+          vy: Math.sin(angle) * rand(0.15, 0.7),
+          life: rand(42, 95),
+          maxLife: 0,
+          r: rand(0.7, 1.8),
+          hue: rand(325, 352),
+          a: rand(0.25, 0.75),
+          tw: rand(0.6, 1.2),
+        });
+        particles[particles.length-1].maxLife = particles[particles.length-1].life;
+      }
+    }
+
+    // ====== Falling hearts (biraz azaltıldı) ======
+    const floatHearts = [];
+    const FLOAT_MAX = 55;
+
+    function spawnFloatHeart(){
+      const size = rand(6, 16);
+      floatHearts.push({
+        x: edgeX(),
+        y: rand(-H*0.25, -20),
+        vy: rand(0.20, 0.75),
+        vx: rand(-0.18, 0.18),
+        rot: rand(0, Math.PI*2),
+        vr: rand(-0.010, 0.010),
+        s: size,
+        a: rand(0.05, 0.14),
+        hue: rand(332, 355)
+      });
+    }
+    for(let i=0;i<28;i++) spawnFloatHeart();
+
+    function drawSmallHeart(x,y,s,rot,alpha,hue){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(rot);
+      ctx.scale(s/18, s/18);
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = `hsla(${hue}, 85%, 65%, 1)`;
+      ctx.shadowColor = `hsla(${hue}, 85%, 65%, .55)`;
+      ctx.shadowBlur = 10;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.bezierCurveTo(0, -6, -12, -6, -12, 4);
+      ctx.bezierCurveTo(-12, 12, 0, 16, 0, 22);
+      ctx.bezierCurveTo(0, 16, 12, 12, 12, 4);
+      ctx.bezierCurveTo(12, -6, 0, -6, 0, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ====== Orbit Roses (daha hafif) ======
+    const orbitRoses = [];
+    const ORBIT_ROSE_COUNT = 10;
+
+    function initOrbitRoses(){
+      orbitRoses.length = 0;
+      for(let i=0;i<ORBIT_ROSE_COUNT;i++){
+        orbitRoses.push({
+          a: (i / ORBIT_ROSE_COUNT) * Math.PI * 2,
+          spd: rand(0.0022, 0.0042),
+          r: rand(1.18, 1.33),
+          bob: rand(0.00, Math.PI*2),
+          size: rand(18, 28),
+          alpha: rand(0.18, 0.32)
+        });
+      }
+    }
+    initOrbitRoses();
+
+    function drawOrbitRose(x, y, size, rot, alpha){
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.font = `800 ${size}px system-ui, Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji`;
+      ctx.shadowColor = "rgba(255,60,160,0.18)";
+      ctx.shadowBlur = 14;
+      ctx.fillText("🌹", -size*0.5, size*0.5);
+      ctx.restore();
+    }
+
+    // ====== Dust (azaltıldı) ======
+    const dust = Array.from({length: 90}, () => ({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: rand(0.5, 1.4),
+      a: rand(0.02, 0.07),
+      s: rand(0.06, 0.18)
+    }));
+
+    // ====== Text sequence ======
+    const nameEl = document.getElementById("nameText");
+    const loveEl = document.getElementById("loveText");
+    const cur1 = document.getElementById("cur1");
+    const cur2 = document.getElementById("cur2");
+
+    function typeText(el, text, speed=110){
+      return new Promise(resolve => {
+        let i = 0;
+        function step(){
+          if(i <= text.length){
+            el.textContent = text.slice(0, i);
+            i++;
+            setTimeout(step, speed);
+          }else resolve();
+        }
+        step();
+      });
+    }
+
+    (async function runSequence(){
+      await new Promise(r => setTimeout(r, 500));
+      await typeText(nameEl, GIRL_NAME, 115);
+      cur1.style.display = "none";
+      triggerFlash(1.0);
+
+      await new Promise(r => setTimeout(r, 450));
+      cur2.style.display = "inline-block";
+      await typeText(loveEl, LOVE_LINE, 85);
+      cur2.style.display = "none";
+      triggerFlash(1.15);
+    })();
+
+    // ====== Render loop ======
+    let tick = 0;
+
+    function draw(){
+      tick++;
+
+      const basePulse = 1 + Math.sin(tick * 0.06) * 0.026;
+      const pulse = basePulse * (1 + flash * 0.035);
+      const pulse2 = (1 + Math.sin(tick * 0.06 + 1.2) * 0.009) * (1 + flash * 0.02);
+
+      flash *= 0.92;
+      if(flash < 0.002) flash = 0;
+
+      // arka plan trail
+      ctx.fillStyle = "rgba(5,5,10,0.26)";
+      ctx.fillRect(0,0,W,H);
+
+      // vignette + glow (hafif)
+      const glowA = 0.06 + flash * 0.12;
+      const g = ctx.createRadialGradient(W*0.5,H*0.55, 0, W*0.5,H*0.55, Math.max(W,H)*0.75);
+      g.addColorStop(0, `rgba(255,60,160,${glowA})`);
+      g.addColorStop(1, "rgba(0,0,0,0.78)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,W,H);
+
+      // dust
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      for(const d of dust){
+        d.y += d.s;
+        if(d.y > H+10){ d.y = -10; d.x = Math.random()*W; }
+        ctx.fillStyle = `rgba(255,255,255,${d.a})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // falling hearts
+      while(floatHearts.length < FLOAT_MAX) spawnFloatHeart();
+      for(const fh of floatHearts){
+        fh.x += fh.vx;
+        fh.y += fh.vy;
+        fh.rot += fh.vr;
+
+        const sway = Math.sin((tick*0.015) + fh.x*0.01) * 0.30;
+        if(fh.y > H + 30){
+          fh.y = rand(-140, -20);
+          fh.x = edgeX();
+        }
+        drawSmallHeart(fh.x + sway, fh.y, fh.s, fh.rot, fh.a, fh.hue);
+      }
+
+      // geometry
+      const c = center();
+      const base = Math.min(W, H) * 0.018;
+      const scale = base * pulse;
+      const scaleInner = base * pulse2;
+
+      // orbit roses (kalbin etrafında)
+      for(const o of orbitRoses){
+        o.a += o.spd * (1 + flash*0.15);
+        const t = o.a;
+
+        const hp = heartPoint(t);
+        const bob = Math.sin((tick*0.02) + o.bob) * 0.045;
+        const rMul = o.r + bob;
+
+        const x = c.x + (hp.x * scale * rMul);
+        const y = c.y - (hp.y * scale * rMul);
+
+        const rot = Math.atan2(y - c.y, x - c.x);
+        drawOrbitRose(x, y, o.size, rot, o.alpha + flash*0.08);
+      }
+
+      // main particles (az)
+      spawn(SPAWN_RATE + Math.floor(flash*4), pulse);
+      while(particles.length > MAX) particles.shift();
+
+      // neon heart outline
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineWidth = 2.1;
+
+      ctx.beginPath();
+      for(let i=0;i<=240;i++){
+        const t = (i/240) * Math.PI*2;
+        const p = heartPoint(t);
+        const x = c.x + p.x*scale;
+        const y = c.y - p.y*scale;
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+
+      const blur1 = 18 + flash * 28;
+      const blur2 = 38 + flash * 48;
+
+      ctx.shadowColor = `rgba(255,60,160,${0.55 + flash*0.25})`;
+      ctx.shadowBlur = blur1;
+      ctx.strokeStyle = `rgba(255,80,175,${0.26 + flash*0.18})`;
+      ctx.stroke();
+
+      ctx.shadowBlur = blur2;
+      ctx.strokeStyle = `rgba(255,40,150,${0.10 + flash*0.14})`;
+      ctx.stroke();
+
+      // inner faint
+      ctx.beginPath();
+      for(let i=0;i<=240;i++){
+        const t = (i/240) * Math.PI*2;
+        const p = heartPoint(t);
+        const x = c.x + p.x*scaleInner;
+        const y = c.y - p.y*scaleInner;
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+      ctx.shadowBlur = 26 + flash*30;
+      ctx.strokeStyle = `rgba(255,120,200,${0.08 + flash*0.10})`;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // draw particles
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for(const p of particles){
+        p.life -= 1;
+
+        p.vx *= 0.987;
+        p.vy *= 0.987;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.y -= 0.10;
+
+        const fade = Math.max(0, p.life / p.maxLife);
+        const alpha = p.a * Math.pow(fade, 0.85);
+
+        ctx.shadowColor = `hsla(${p.hue}, 90%, 70%, ${alpha})`;
+        ctx.shadowBlur = (14 * p.tw) * (1 + flash*0.20);
+
+        ctx.fillStyle = `hsla(${p.hue}, 90%, 70%, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      for(let i=particles.length-1;i>=0;i--){
+        if(particles[i].life <= 0) particles.splice(i,1);
+      }
+
+      // hafif flash overlay (çok düşük)
+      if(flash > 0.02){
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = `rgba(255,255,255,${flash*0.045})`;
+        ctx.fillRect(0,0,W,H);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    ctx.fillStyle = "#05050a";
+    ctx.fillRect(0,0,W,H);
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
